@@ -733,8 +733,6 @@ export const OfficerDashboard: React.FC = () => {
           </div>
         )}
 
-<<<<<<< HEAD
-=======
         {/* Workload Tab */}
         {activeTab === 'workload' && (
           <div className="workload-section">
@@ -797,21 +795,15 @@ export const OfficerDashboard: React.FC = () => {
             </button>
           </div>
         )}
-
->>>>>>> origin/main
         {/* Notifications Tab */}
         {activeTab === "notifications" && (
           <div className="notifications-section">
-<<<<<<< HEAD
             <h2>Your Notifications</h2>
             <div className="notifications-actions">
               <button className="btn btn-secondary" onClick={markAllAsRead}>
                 Mark all as read
               </button>
             </div>
-=======
-            <h2> Your Notifications</h2>
->>>>>>> origin/main
             {notifications.length === 0 ? (
               <div className="no-data">
                 <p>No notifications yet. You're all caught up!</p>

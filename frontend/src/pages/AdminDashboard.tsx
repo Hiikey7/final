@@ -884,15 +884,10 @@ export const AdminDashboard: React.FC = () => {
         {activeTab === "officers" && (
           <div className="officers-management-section">
             <div className="section-header">
-<<<<<<< HEAD
               <h2>👮 Field Officer Management</h2>
               <p>
                 Create field officers and manage their announcement permissions
               </p>
-=======
-              <h2> Field Officer Management</h2>
-              <p>Create field officers and manage their announcement permissions</p>
->>>>>>> origin/main
             </div>
 
             <div className="officers-header">
