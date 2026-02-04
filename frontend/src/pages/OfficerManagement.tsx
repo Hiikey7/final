@@ -140,7 +140,10 @@ export const OfficerManagement: React.FC = () => {
       return;
     }
 
-    if (newOfficer.password && newOfficer.password !== newOfficer.confirmPassword) {
+    if (
+      newOfficer.password &&
+      newOfficer.password !== newOfficer.confirmPassword
+    ) {
       setError("Passwords do not match");
       return;
     }
@@ -161,7 +164,9 @@ export const OfficerManagement: React.FC = () => {
 
       const response = await api.post("/admin/users/create", payload);
 
-      setSuccessMessage(response.data?.message || "Officer created successfully");
+      setSuccessMessage(
+        response.data?.message || "Officer created successfully",
+      );
       setShowCreateModal(false);
       setNewOfficer({
         firstName: "",
@@ -487,7 +492,10 @@ export const OfficerManagement: React.FC = () => {
                   type="password"
                   value={newOfficer.confirmPassword}
                   onChange={(e) =>
-                    setNewOfficer({ ...newOfficer, confirmPassword: e.target.value })
+                    setNewOfficer({
+                      ...newOfficer,
+                      confirmPassword: e.target.value,
+                    })
                   }
                   placeholder="Confirm password"
                 />

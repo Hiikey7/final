@@ -93,7 +93,8 @@ exports.getUsers = async (req, res, next) => {
 // @route POST /api/admin/users/create
 exports.createUser = async (req, res, next) => {
   try {
-    const { firstName, lastName, email, phone, role, department, password } = req.body;
+    const { firstName, lastName, email, phone, role, department, password } =
+      req.body;
 
     // Validation
     if (!firstName || !lastName || !email || !phone || !role) {
@@ -317,7 +318,7 @@ exports.assignIssue = async (req, res, next) => {
       `<h2>New Issue Assigned</h2>
        <p>An issue has been assigned to you.</p>
        <p><strong>Title:</strong> ${issue.title}</p>
-       <p><strong>Department:</strong> ${issue.department?.name || 'N/A'}</p>
+       <p><strong>Department:</strong> ${issue.department?.name || "N/A"}</p>
        <p><a href="${process.env.FRONTEND_URL || "http://localhost:3000"}/dashboard/officer">View in Dashboard</a></p>`,
     ).catch((err) => console.error("Email error:", err));
 
