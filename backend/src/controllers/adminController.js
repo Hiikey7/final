@@ -1,31 +1,35 @@
-const User = require('../models/User');
-const Issue = require('../models/Issue');
-const Department = require('../models/Department');
-const { sendEmail } = require('../utils/email');
-const bcrypt = require('bcryptjs');
+const User = require("../models/User");
+const Issue = require("../models/Issue");
+const Department = require("../models/Department");
+const { sendEmail } = require("../utils/email");
+const bcrypt = require("bcryptjs");
 
 // @desc Get admin dashboard statistics
 // @route GET /api/admin/stats
 exports.getStats = async (req, res, next) => {
   try {
     const totalUsers = await User.countDocuments();
-    const totalCitizens = await User.countDocuments({ role: 'citizen' });
-    const totalOfficers = await User.countDocuments({ role: 'officer' });
-    const totalAdmins = await User.countDocuments({ role: 'admin' });
+    const totalCitizens = await User.countDocuments({ role: "citizen" });
+    const totalOfficers = await User.countDocuments({ role: "officer" });
+    const totalAdmins = await User.countDocuments({ role: "admin" });
 
     const totalIssues = await Issue.countDocuments();
     const pendingIssues = await Issue.countDocuments({
-      status: { $in: ['pending', 'verified'] },
+      status: { $in: ["pending", "verified"] },
     });
-    const resolvedIssues = await Issue.countDocuments({ status: 'resolved' });
+    const resolvedIssues = await Issue.countDocuments({ status: "resolved" });
 
-    const resolvedWithTime = await Issue.find({ status: 'resolved', resolvedAt: { $exists: true } });
+    const resolvedWithTime = await Issue.find({
+      status: "resolved",
+      resolvedAt: { $exists: true },
+    });
     let avgResolutionTime = 0;
     if (resolvedWithTime.length > 0) {
       const totalTime = resolvedWithTime.reduce((acc, issue) => {
         const days = Math.floor(
-          (new Date(issue.resolvedAt).getTime() - new Date(issue.createdAt).getTime()) /
-            (1000 * 60 * 60 * 24)
+          (new Date(issue.resolvedAt).getTime() -
+            new Date(issue.createdAt).getTime()) /
+            (1000 * 60 * 60 * 24),
         );
         return acc + days;
       }, 0);
@@ -66,7 +70,7 @@ exports.getUsers = async (req, res, next) => {
     const skip = (page - 1) * limit;
 
     const users = await User.find(filter)
-      .populate('department', 'name')
+      .populate("department", "name")
       .skip(skip)
       .limit(parseInt(limit))
       .sort({ createdAt: -1 });
@@ -89,13 +93,21 @@ exports.getUsers = async (req, res, next) => {
 // @route POST /api/admin/users/create
 exports.createUser = async (req, res, next) => {
   try {
-    const { firstName, lastName, email, phone, role, department } = req.body;
+    const { firstName, lastName, email, phone, role, department, password } = req.body;
 
     // Validation
     if (!firstName || !lastName || !email || !phone || !role) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide all required fields',
+        message: "Please provide all required fields",
+      });
+    }
+
+    // If creating an officer, department is required
+    if (role === "officer" && !department) {
+      return res.status(400).json({
+        success: false,
+        message: "Department is required for officer accounts",
       });
     }
 
@@ -104,12 +116,12 @@ exports.createUser = async (req, res, next) => {
     if (existingUser) {
       return res.status(400).json({
         success: false,
-        message: 'Email already registered',
+        message: "Email already registered",
       });
     }
 
-    // Generate temporary password
-    const tempPassword = Math.random().toString(36).slice(-8);
+    // Use provided password if present, otherwise generate a temporary one
+    const tempPassword = password || Math.random().toString(36).slice(-8);
 
     const userData = {
       firstName,
@@ -120,8 +132,13 @@ exports.createUser = async (req, res, next) => {
       password: tempPassword,
     };
 
-    if ((role === 'officer' || role === 'admin') && department) {
+    if ((role === "officer" || role === "admin") && department) {
       userData.department = department;
+    }
+
+    // allow admin to set announcement permission when creating officers
+    if (typeof req.body.canCreateAnnouncement === "boolean") {
+      userData.canCreateAnnouncement = req.body.canCreateAnnouncement;
     }
 
     const user = await User.create(userData);
@@ -129,19 +146,19 @@ exports.createUser = async (req, res, next) => {
     // Send credentials email
     await sendEmail(
       email,
-      'E-County System Account Created',
+      "E-County System Account Created",
       `<h2>Welcome to E-County Kisii!</h2>
        <p>Your account has been created by an administrator.</p>
        <p><strong>Login Details:</strong></p>
        <p>Email: ${email}</p>
        <p>Temporary Password: ${tempPassword}</p>
        <p>Please log in and change your password immediately.</p>
-       <p><a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/login">Login to your account</a></p>`
-    ).catch(err => console.error('Email error:', err));
+       <p><a href="${process.env.FRONTEND_URL || "http://localhost:3000"}/login">Login to your account</a></p>`,
+    ).catch((err) => console.error("Email error:", err));
 
     res.status(201).json({
       success: true,
-      message: 'User created successfully. Credentials sent to email.',
+      message: "User created successfully. Credentials sent to email.",
       user: {
         id: user._id,
         firstName: user.firstName,
@@ -162,19 +179,19 @@ exports.deactivateUser = async (req, res, next) => {
     const user = await User.findByIdAndUpdate(
       req.params.id,
       { isActive: false },
-      { new: true }
+      { new: true },
     );
 
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'User not found',
+        message: "User not found",
       });
     }
 
     res.status(200).json({
       success: true,
-      message: 'User deactivated successfully',
+      message: "User deactivated successfully",
       user,
     });
   } catch (error) {
@@ -186,18 +203,18 @@ exports.deactivateUser = async (req, res, next) => {
 // @route GET /api/admin/issues
 exports.getAllIssues = async (req, res, next) => {
   try {
-    const { status, category, page = 1, limit = 20 } = req.query;
+    const { status, department, page = 1, limit = 20 } = req.query;
 
     let filter = {};
     if (status) filter.status = status;
-    if (category) filter.category = category;
+    if (department) filter.department = department;
 
     const skip = (page - 1) * limit;
 
     const issues = await Issue.find(filter)
-      .populate('reportedBy', 'firstName lastName email phone')
-      .populate('assignedTo', 'firstName lastName email')
-      .populate('department', 'name')
+      .populate("reportedBy", "firstName lastName email phone")
+      .populate("assignedTo", "firstName lastName email")
+      .populate("department", "name")
       .skip(skip)
       .limit(parseInt(limit))
       .sort({ createdAt: -1 });
@@ -222,10 +239,10 @@ exports.verifyIssue = async (req, res, next) => {
   try {
     const { status } = req.body;
 
-    if (!['pending', 'verified', 'assigned'].includes(status)) {
+    if (!["pending", "verified", "assigned"].includes(status)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid status',
+        message: "Invalid status",
       });
     }
 
@@ -233,7 +250,7 @@ exports.verifyIssue = async (req, res, next) => {
     if (!issue) {
       return res.status(404).json({
         success: false,
-        message: 'Issue not found',
+        message: "Issue not found",
       });
     }
 
@@ -247,12 +264,12 @@ exports.verifyIssue = async (req, res, next) => {
       `Issue Status Update: ${issue.title}`,
       `<h2>Your issue has been ${status}</h2>
        <p>Issue ID: ${issue._id}</p>
-       <p>Your report is being reviewed by our team.</p>`
-    ).catch(err => console.error('Email error:', err));
+       <p>Your report is being reviewed by our team.</p>`,
+    ).catch((err) => console.error("Email error:", err));
 
     res.status(200).json({
       success: true,
-      message: 'Issue verified successfully',
+      message: "Issue verified successfully",
       issue,
     });
   } catch (error) {
@@ -269,7 +286,7 @@ exports.assignIssue = async (req, res, next) => {
     if (!assignedTo) {
       return res.status(400).json({
         success: false,
-        message: 'Officer ID is required',
+        message: "Officer ID is required",
       });
     }
 
@@ -277,20 +294,20 @@ exports.assignIssue = async (req, res, next) => {
     if (!issue) {
       return res.status(404).json({
         success: false,
-        message: 'Issue not found',
+        message: "Issue not found",
       });
     }
 
     const officer = await User.findById(assignedTo);
-    if (!officer || officer.role !== 'officer') {
+    if (!officer || officer.role !== "officer") {
       return res.status(400).json({
         success: false,
-        message: 'Invalid officer',
+        message: "Invalid officer",
       });
     }
 
     issue.assignedTo = assignedTo;
-    issue.status = 'assigned';
+    issue.status = "assigned";
     await issue.save();
 
     // Notify officer
@@ -300,13 +317,13 @@ exports.assignIssue = async (req, res, next) => {
       `<h2>New Issue Assigned</h2>
        <p>An issue has been assigned to you.</p>
        <p><strong>Title:</strong> ${issue.title}</p>
-       <p><strong>Category:</strong> ${issue.category}</p>
-       <p><a href="${process.env.FRONTEND_URL || 'http://localhost:3000'}/dashboard/officer">View in Dashboard</a></p>`
-    ).catch(err => console.error('Email error:', err));
+       <p><strong>Department:</strong> ${issue.department?.name || 'N/A'}</p>
+       <p><a href="${process.env.FRONTEND_URL || "http://localhost:3000"}/dashboard/officer">View in Dashboard</a></p>`,
+    ).catch((err) => console.error("Email error:", err));
 
     res.status(200).json({
       success: true,
-      message: 'Issue assigned successfully',
+      message: "Issue assigned successfully",
       issue,
     });
   } catch (error) {
@@ -318,8 +335,8 @@ exports.assignIssue = async (req, res, next) => {
 // @route GET /api/admin/officers
 exports.getOfficers = async (req, res, next) => {
   try {
-    const officers = await User.find({ role: 'officer', isActive: true })
-      .populate('department', 'name')
+    const officers = await User.find({ role: "officer", isActive: true })
+      .populate("department", "name")
       .sort({ firstName: 1 });
 
     res.status(200).json({
@@ -338,43 +355,56 @@ exports.exportReport = async (req, res, next) => {
     const { format } = req.query;
 
     const issues = await Issue.find()
-      .populate('reportedBy', 'firstName lastName email')
-      .populate('assignedTo', 'firstName lastName')
-      .populate('department', 'name');
+      .populate("reportedBy", "firstName lastName email")
+      .populate("assignedTo", "firstName lastName")
+      .populate("department", "name");
 
-    if (format === 'csv') {
+    if (format === "csv") {
       // Generate CSV
       const csv = [
-        ['Issue ID', 'Title', 'Category', 'Status', 'Priority', 'Reported By', 'Assigned To', 'Department', 'Created At'],
-        ...issues.map(issue => [
+        [
+          "Issue ID",
+          "Title",
+          "Department",
+          "Status",
+          "Priority",
+          "Reported By",
+          "Assigned To",
+          "Created At",
+        ],
+        ...issues.map((issue) => [
           issue._id,
           issue.title,
-          issue.category,
+          issue.department?.name || "N/A",
           issue.status,
           issue.priority,
           `${issue.reportedBy?.firstName} ${issue.reportedBy?.lastName}`,
-          issue.assignedTo ? `${issue.assignedTo.firstName} ${issue.assignedTo.lastName}` : 'Unassigned',
-          issue.department?.name || 'N/A',
+          issue.assignedTo
+            ? `${issue.assignedTo.firstName} ${issue.assignedTo.lastName}`
+            : "Unassigned",
           new Date(issue.createdAt).toLocaleDateString(),
         ]),
       ]
-        .map(row => row.map(cell => `"${cell}"`).join(','))
-        .join('\n');
+        .map((row) => row.map((cell) => `"${cell}"`).join(","))
+        .join("\n");
 
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', 'attachment; filename="county-report.csv"');
+      res.setHeader("Content-Type", "text/csv");
+      res.setHeader(
+        "Content-Disposition",
+        'attachment; filename="county-report.csv"',
+      );
       res.send(csv);
-    } else if (format === 'pdf') {
+    } else if (format === "pdf") {
       // For PDF, return JSON for now (client can use a library to generate PDF)
       res.status(200).json({
         success: true,
-        message: 'PDF export data',
+        message: "PDF export data",
         data: issues,
       });
     } else {
       res.status(400).json({
         success: false,
-        message: 'Invalid format. Use csv or pdf',
+        message: "Invalid format. Use csv or pdf",
       });
     }
   } catch (error) {
@@ -387,10 +417,10 @@ exports.updateOfficerAnnouncementPermission = async (req, res, next) => {
   try {
     const { canCreateAnnouncement } = req.body;
 
-    if (typeof canCreateAnnouncement !== 'boolean') {
+    if (typeof canCreateAnnouncement !== "boolean") {
       return res.status(400).json({
         success: false,
-        message: 'canCreateAnnouncement must be a boolean value',
+        message: "canCreateAnnouncement must be a boolean value",
       });
     }
 
@@ -398,14 +428,14 @@ exports.updateOfficerAnnouncementPermission = async (req, res, next) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'User not found',
+        message: "User not found",
       });
     }
 
-    if (user.role !== 'officer') {
+    if (user.role !== "officer") {
       return res.status(400).json({
         success: false,
-        message: 'User is not a field officer',
+        message: "User is not a field officer",
       });
     }
 
@@ -413,16 +443,16 @@ exports.updateOfficerAnnouncementPermission = async (req, res, next) => {
     await user.save();
 
     // Send email notification
-    const action = canCreateAnnouncement ? 'enabled' : 'disabled';
+    const action = canCreateAnnouncement ? "enabled" : "disabled";
     await sendEmail(
       user.email,
-      'Announcement Permission Update',
+      "Announcement Permission Update",
       `<h2>Announcement Permission ${action.charAt(0).toUpperCase() + action.slice(1)}</h2>
        <p>Hello ${user.firstName} ${user.lastName},</p>
        <p>Your permission to create announcements has been ${action} by an administrator.</p>
-       ${canCreateAnnouncement ? '<p>You can now log in and create announcements for the county.</p>' : '<p>You can no longer create announcements.</p>'}
-       <p>If you have questions, please contact the administration.</p>`
-    ).catch(err => console.error('Email error:', err));
+       ${canCreateAnnouncement ? "<p>You can now log in and create announcements for the county.</p>" : "<p>You can no longer create announcements.</p>"}
+       <p>If you have questions, please contact the administration.</p>`,
+    ).catch((err) => console.error("Email error:", err));
 
     res.status(200).json({
       success: true,
@@ -447,15 +477,15 @@ exports.getOfficersWithPermissions = async (req, res, next) => {
   try {
     const { page = 1, limit = 20, canCreateAnnouncement } = req.query;
 
-    let filter = { role: 'officer', isActive: true };
+    let filter = { role: "officer", isActive: true };
     if (canCreateAnnouncement !== undefined) {
-      filter.canCreateAnnouncement = canCreateAnnouncement === 'true';
+      filter.canCreateAnnouncement = canCreateAnnouncement === "true";
     }
 
     const skip = (page - 1) * limit;
 
     const officers = await User.find(filter)
-      .populate('department', 'name')
+      .populate("department", "name")
       .skip(skip)
       .limit(parseInt(limit))
       .sort({ firstName: 1 });

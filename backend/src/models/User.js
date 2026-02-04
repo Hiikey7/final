@@ -1,5 +1,5 @@
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
 
 const userSchema = new mongoose.Schema(
   {
@@ -30,14 +30,14 @@ const userSchema = new mongoose.Schema(
     },
     role: {
       type: String,
-      enum: ['citizen', 'officer', 'admin'],
-      default: 'citizen',
+      enum: ["citizen", "officer", "admin"],
+      default: "citizen",
     },
     department: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Department',
+      ref: "Department",
       required: function () {
-        return this.role === 'officer' || this.role === 'admin';
+        return this.role === "officer";
       },
     },
     isVerified: {
@@ -54,8 +54,8 @@ const userSchema = new mongoose.Schema(
     },
     canCreateAnnouncement: {
       type: Boolean,
-      default: function() {
-        return this.role === 'admin';
+      default: function () {
+        return this.role === "admin";
       },
     },
     createdAt: {
@@ -67,12 +67,12 @@ const userSchema = new mongoose.Schema(
       default: Date.now,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // Hash password before saving
-userSchema.pre('save', async function (next) {
-  if (!this.isModified('password')) {
+userSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) {
     return next();
   }
 
@@ -90,4 +90,4 @@ userSchema.methods.comparePassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
 
-module.exports = mongoose.model('User', userSchema);
+module.exports = mongoose.model("User", userSchema);

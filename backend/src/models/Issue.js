@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 const issueSchema = new mongoose.Schema(
   {
@@ -10,50 +10,45 @@ const issueSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
-    category: {
-      type: String,
-      enum: [
-        'roads',
-        'water',
-        'waste',
-        'drainage',
-        'lighting',
-        'health',
-        'education',
-        'other',
-      ],
+    // Category field replaced by a reference to Department
+    department: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Department",
       required: true,
     },
     status: {
       type: String,
-      enum: ['pending', 'verified', 'assigned', 'en_route', 'in_progress', 'resolved'],
-      default: 'pending',
+      enum: [
+        "pending",
+        "verified",
+        "assigned",
+        "en_route",
+        "in_progress",
+        "resolved",
+      ],
+      default: "pending",
     },
     priority: {
       type: String,
-      enum: ['low', 'medium', 'high', 'critical'],
-      default: 'medium',
+      enum: ["low", "medium", "high", "critical"],
+      default: "medium",
     },
     reportedBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       required: true,
     },
     assignedTo: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'User',
+      ref: "User",
       default: null,
     },
-    department: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Department',
-      default: null,
-    },
+    // department is stored above as required reference
     location: {
       type: {
         type: String,
-        enum: ['Point'],
-        default: 'Point',
+        enum: ["Point"],
+        default: "Point",
       },
       coordinates: {
         type: [Number], // [longitude, latitude]
@@ -79,7 +74,7 @@ const issueSchema = new mongoose.Schema(
         comment: String,
         updatedBy: {
           type: mongoose.Schema.Types.ObjectId,
-          ref: 'User',
+          ref: "User",
         },
         photos: [String],
         timestamp: {
@@ -104,10 +99,10 @@ const issueSchema = new mongoose.Schema(
     },
     resolvedAt: Date,
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 // Geospatial index for map-based queries
-issueSchema.index({ 'location.coordinates': '2dsphere' });
+issueSchema.index({ "location.coordinates": "2dsphere" });
 
-module.exports = mongoose.model('Issue', issueSchema);
+module.exports = mongoose.model("Issue", issueSchema);

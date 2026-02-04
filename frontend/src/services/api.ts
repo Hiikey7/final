@@ -99,6 +99,11 @@ class ApiClient {
     return this.client.delete(`/announcements/${id}`);
   }
 
+  // Notification endpoints
+  async markAllNotificationsRead() {
+    return this.client.put('/notifications/read-all');
+  }
+
   // User endpoints
   async getUsers(params?: any) {
     return this.client.get('/users', { params });

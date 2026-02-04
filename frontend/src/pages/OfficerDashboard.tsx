@@ -1,15 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
-import '../styles/officer-dashboard.css';
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import api from "../services/api";
+import "../styles/officer-dashboard.css";
+import {
+  Clipboard,
+  BarChart2,
+  Megaphone,
+  Bell,
+  Mail,
+  Phone,
+  CheckCircle,
+} from "lucide-react";
 
 interface AssignedIssue {
   _id: string;
   title: string;
   description: string;
   status: string;
-  category: string;
+  department?: { name: string };
   priority: string;
   location: {
     type: string;
@@ -40,11 +49,13 @@ export const OfficerDashboard: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [assignedIssues, setAssignedIssues] = useState<AssignedIssue[]>([]);
-  const [selectedIssue, setSelectedIssue] = useState<AssignedIssue | null>(null);
+  const [selectedIssue, setSelectedIssue] = useState<AssignedIssue | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
-  const [activeTab, setActiveTab] = useState('issues'); // issues, workload, announcements, notifications
+  const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [activeTab, setActiveTab] = useState("issues"); // issues, workload, announcements, notifications
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [notificationCount, setNotificationCount] = useState(0);
   const [stats, setStats] = useState({
@@ -55,19 +66,134 @@ export const OfficerDashboard: React.FC = () => {
     pending: 0,
   });
 
+  // Announcements
+  const [myAnnouncements, setMyAnnouncements] = useState<any[]>([]);
+  const [announcementForm, setAnnouncementForm] = useState({
+    title: "",
+    description: "",
+    content: "",
+    visibleTo: "all",
+    image: "",
+  });
+  const [announcementImagePreview, setAnnouncementImagePreview] = useState<
+    string | null
+  >(null);
+  const [editingAnnouncementId, setEditingAnnouncementId] = useState<
+    string | null
+  >(null);
+  const [editingForm, setEditingForm] = useState({
+    title: "",
+    description: "",
+    content: "",
+    visibleTo: "all",
+    image: "",
+  });
+  const [editingImagePreview, setEditingImagePreview] = useState<string | null>(
+    null,
+  );
+
   // Status update form
-  const [newStatus, setNewStatus] = useState('');
-  const [comment, setComment] = useState('');
+  const [newStatus, setNewStatus] = useState("");
+  const [comment, setComment] = useState("");
   const [submittingStatus, setSubmittingStatus] = useState(false);
 
   // Photo upload
   const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [photoPreviewUrls, setPhotoPreviewUrls] = useState<string[]>([]);
+  // Reporter info popup
+  const [showReporterInfo, setShowReporterInfo] = useState(false);
+  // Status update modal
+  const [showStatusModal, setShowStatusModal] = useState(false);
 
   useEffect(() => {
     fetchAssignedIssues();
     fetchNotifications();
+    fetchMyAnnouncements();
   }, []);
+
+  const fetchMyAnnouncements = async () => {
+    try {
+      const res = await api.get("/announcements/user/my-announcements");
+      setMyAnnouncements(res.data.announcements || []);
+    } catch (err) {
+      console.error("Failed to load my announcements", err);
+    }
+  };
+
+  const handleAnnouncementChange = (
+    e: React.ChangeEvent<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >,
+  ) => {
+    const { name, value } = e.target as any;
+    setAnnouncementForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleAnnouncementImageChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64 = reader.result as string;
+      setAnnouncementForm((prev) => ({ ...prev, image: base64 }));
+      setAnnouncementImagePreview(base64);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const submitAnnouncement = async () => {
+    const title = announcementForm.title?.trim();
+    const description = announcementForm.description?.trim();
+    const content = announcementForm.content?.trim();
+
+    if (!title || !description || !content) {
+      setError("Title, description and content are required for announcements");
+      return;
+    }
+    try {
+      setError("");
+      const payload = { ...announcementForm, title, description, content };
+      await api.createAnnouncement(payload);
+      setSuccessMessage("Announcement created successfully");
+      setAnnouncementForm({
+        title: "",
+        description: "",
+        content: "",
+        visibleTo: "all",
+        image: "",
+      });
+      setAnnouncementImagePreview(null);
+      fetchMyAnnouncements();
+      setTimeout(() => setSuccessMessage(""), 3000);
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Failed to create announcement");
+    }
+  };
+
+  const startEditAnnouncement = (a: any) => {
+    setEditingAnnouncementId(a._id);
+    setEditingForm({
+      title: a.title || "",
+      description: a.description || "",
+      content: a.content || "",
+      visibleTo: a.visibleTo || "all",
+      image: a.image || "",
+    });
+    setEditingImagePreview(a.image || null);
+  };
+  const cancelEdit = () => {
+    setEditingAnnouncementId(null);
+    setEditingForm({
+      title: "",
+      description: "",
+      content: "",
+      visibleTo: "all",
+      image: "",
+    });
+    setEditingImagePreview(null);
+  };
 
   const fetchAssignedIssues = async () => {
     try {
@@ -79,14 +205,17 @@ export const OfficerDashboard: React.FC = () => {
       // Calculate stats
       const statsCalc = {
         total: issues.length,
-        enRoute: issues.filter((i: any) => i.status === 'en_route').length,
-        inProgress: issues.filter((i: any) => i.status === 'in_progress').length,
-        resolved: issues.filter((i: any) => i.status === 'resolved').length,
-        pending: issues.filter((i: any) => i.status === 'assigned' || i.status === 'verified').length,
+        enRoute: issues.filter((i: any) => i.status === "en_route").length,
+        inProgress: issues.filter((i: any) => i.status === "in_progress")
+          .length,
+        resolved: issues.filter((i: any) => i.status === "resolved").length,
+        pending: issues.filter(
+          (i: any) => i.status === "assigned" || i.status === "verified",
+        ).length,
       };
       setStats(statsCalc);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to load assigned issues');
+      setError(err.response?.data?.message || "Failed to load assigned issues");
     } finally {
       setLoading(false);
     }
@@ -94,15 +223,15 @@ export const OfficerDashboard: React.FC = () => {
 
   const fetchNotifications = async () => {
     try {
-      const response = await api.get('/notifications');
+      const response = await api.get("/notifications");
       const notifs = response.data.notifications || [];
       setNotifications(notifs);
-      
+
       // Get unread count
-      const countResponse = await api.get('/notifications/count/unread');
+      const countResponse = await api.get("/notifications/count/unread");
       setNotificationCount(countResponse.data.count || 0);
     } catch (err: any) {
-      console.error('Failed to load notifications:', err);
+      console.error("Failed to load notifications:", err);
     }
   };
 
@@ -111,8 +240,8 @@ export const OfficerDashboard: React.FC = () => {
 
     try {
       setSubmittingStatus(true);
-      setError('');
-      setSuccessMessage('');
+      setError("");
+      setSuccessMessage("");
 
       await api.put(`/issues/${selectedIssue._id}/status`, {
         status: newStatus,
@@ -120,10 +249,10 @@ export const OfficerDashboard: React.FC = () => {
         photos: photoPreviewUrls,
       });
 
-      setSuccessMessage('Issue status updated successfully!');
+      setSuccessMessage("Issue status updated successfully!");
       setSelectedIssue(null);
-      setNewStatus('');
-      setComment('');
+      setNewStatus("");
+      setComment("");
       setPhotoFiles([]);
       setPhotoPreviewUrls([]);
 
@@ -132,9 +261,9 @@ export const OfficerDashboard: React.FC = () => {
       fetchNotifications();
 
       // Clear success message after 3 seconds
-      setTimeout(() => setSuccessMessage(''), 3000);
+      setTimeout(() => setSuccessMessage(""), 3000);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to update issue status');
+      setError(err.response?.data?.message || "Failed to update issue status");
     } finally {
       setSubmittingStatus(false);
     }
@@ -145,24 +274,24 @@ export const OfficerDashboard: React.FC = () => {
 
     try {
       setSubmittingStatus(true);
-      setError('');
+      setError("");
 
       await api.post(`/issues/${selectedIssue._id}/comments`, {
         comment,
         photos: photoPreviewUrls,
       });
 
-      setComment('');
+      setComment("");
       setPhotoFiles([]);
       setPhotoPreviewUrls([]);
 
       // Refresh the selected issue
       const response = await api.get(`/issues/${selectedIssue._id}`);
       setSelectedIssue(response.data.issue);
-      setSuccessMessage('Comment added successfully!');
-      setTimeout(() => setSuccessMessage(''), 3000);
+      setSuccessMessage("Comment added successfully!");
+      setTimeout(() => setSuccessMessage(""), 3000);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to add comment');
+      setError(err.response?.data?.message || "Failed to add comment");
     } finally {
       setSubmittingStatus(false);
     }
@@ -193,24 +322,44 @@ export const OfficerDashboard: React.FC = () => {
     try {
       await api.put(`/notifications/${notificationId}/read`);
       setNotifications((prev) =>
-        prev.map((n) => (n._id === notificationId ? { ...n, isRead: true } : n))
+        prev.map((n) =>
+          n._id === notificationId ? { ...n, isRead: true } : n,
+        ),
       );
-      setNotificationCount(Math.max(0, notificationCount - 1));
+      // Refresh unread count from server to avoid stale state
+      try {
+        const countRes = await api.get("/notifications/count/unread");
+        setNotificationCount(countRes.data.count || 0);
+      } catch (err) {
+        setNotificationCount((c) => Math.max(0, c - 1));
+      }
     } catch (err) {
-      console.error('Failed to mark notification as read:', err);
+      console.error("Failed to mark notification as read:", err);
+    }
+  };
+
+  const markAllAsRead = async () => {
+    try {
+      await api.markAllNotificationsRead();
+      setSuccessMessage("All notifications marked as read");
+      // Refresh notifications and unread count
+      await fetchNotifications();
+      setTimeout(() => setSuccessMessage(""), 3000);
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Failed to mark all as read");
     }
   };
 
   const getStatusBadgeClass = (status: string) => {
     const statusMap: { [key: string]: string } = {
-      assigned: 'badge-primary',
-      pending: 'badge-warning',
-      verified: 'badge-info',
-      en_route: 'badge-secondary',
-      in_progress: 'badge-info',
-      resolved: 'badge-success',
+      assigned: "badge-primary",
+      pending: "badge-warning",
+      verified: "badge-info",
+      en_route: "badge-secondary",
+      in_progress: "badge-info",
+      resolved: "badge-success",
     };
-    return statusMap[status] || 'badge-default';
+    return statusMap[status] || "badge-default";
   };
 
   if (loading) {
@@ -224,21 +373,26 @@ export const OfficerDashboard: React.FC = () => {
   return (
     <div className="officer-dashboard">
       <div className="dashboard-header">
-        <h1>🛠️ Officer Dashboard</h1>
-        <p>Welcome, {user?.firstName} {user?.lastName}! Manage your assigned issues and announcements.</p>
+        <h1>
+          <BarChart2 size={20} /> Officer Dashboard
+        </h1>
+        <p>
+          Welcome, {user?.firstName} {user?.lastName}! Manage your assigned
+          issues and announcements.
+        </p>
       </div>
 
       {error && (
         <div className="alert alert-error">
-          ✕ {error}
-          <button onClick={() => setError('')}>Close</button>
+          <span style={{ marginRight: 8 }}>✕</span> {error}
+          <button onClick={() => setError("")}>Close</button>
         </div>
       )}
 
       {successMessage && (
         <div className="alert alert-success">
-          ✓ {successMessage}
-          <button onClick={() => setSuccessMessage('')}>Close</button>
+          <CheckCircle size={14} style={{ marginRight: 8 }} /> {successMessage}
+          <button onClick={() => setSuccessMessage("")}>Close</button>
         </div>
       )}
 
@@ -275,35 +429,42 @@ export const OfficerDashboard: React.FC = () => {
       {/* Navigation Tabs */}
       <div className="dashboard-tabs">
         <button
-          className={`tab-btn ${activeTab === 'issues' ? 'active' : ''}`}
-          onClick={() => setActiveTab('issues')}
+          className={`tab-btn ${activeTab === "issues" ? "active" : ""}`}
+          onClick={() => setActiveTab("issues")}
         >
-          📋 Issues ({stats.total})
+          <Clipboard size={14} style={{ marginRight: 8 }} /> Issues (
+          {stats.total})
+        </button>
+
+        <button
+          className={`tab-btn ${activeTab === "create_announcement" ? "active" : ""}`}
+          onClick={() => setActiveTab("create_announcement")}
+        >
+          <Megaphone size={14} style={{ marginRight: 8 }} /> Create Announcement
         </button>
         <button
-          className={`tab-btn ${activeTab === 'workload' ? 'active' : ''}`}
-          onClick={() => setActiveTab('workload')}
+          className={`tab-btn ${activeTab === "my_announcements" ? "active" : ""}`}
+          onClick={() => {
+            setActiveTab("my_announcements");
+            fetchMyAnnouncements();
+          }}
         >
-          📊 Workload
+          <Megaphone size={14} style={{ marginRight: 8 }} /> My Announcements
         </button>
+
         <button
-          className={`tab-btn ${activeTab === 'announcements' ? 'active' : ''}`}
-          onClick={() => setActiveTab('announcements')}
+          className={`tab-btn ${activeTab === "notifications" ? "active" : ""}`}
+          onClick={() => setActiveTab("notifications")}
         >
-          📢 Announcements
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'notifications' ? 'active' : ''}`}
-          onClick={() => setActiveTab('notifications')}
-        >
-          🔔 Notifications {notificationCount > 0 && `(${notificationCount})`}
+          <Bell size={14} style={{ marginRight: 8 }} /> Notifications{" "}
+          {notificationCount > 0 && `(${notificationCount})`}
         </button>
       </div>
 
       {/* Tab Content */}
       <div className="tab-content">
         {/* Issues Tab */}
-        {activeTab === 'issues' && (
+        {activeTab === "issues" && (
           <div className="issues-section">
             <div className="issues-list">
               <h2>Assigned Issues</h2>
@@ -316,7 +477,7 @@ export const OfficerDashboard: React.FC = () => {
                   <thead>
                     <tr>
                       <th>Issue</th>
-                      <th>Category</th>
+                      <th>Department</th>
                       <th>Priority</th>
                       <th>Status</th>
                       <th>Assigned</th>
@@ -327,18 +488,22 @@ export const OfficerDashboard: React.FC = () => {
                     {assignedIssues.map((issue) => (
                       <tr key={issue._id}>
                         <td className="issue-title">{issue.title}</td>
-                        <td>{issue.category}</td>
+                        <td>{issue.department?.name || "N/A"}</td>
                         <td>
                           <span className={`badge badge-${issue.priority}`}>
                             {issue.priority.toUpperCase()}
                           </span>
                         </td>
                         <td>
-                          <span className={`badge ${getStatusBadgeClass(issue.status)}`}>
-                            {issue.status.replace('_', ' ').toUpperCase()}
+                          <span
+                            className={`badge ${getStatusBadgeClass(issue.status)}`}
+                          >
+                            {issue.status.replace("_", " ").toUpperCase()}
                           </span>
                         </td>
-                        <td>{new Date(issue.createdAt).toLocaleDateString()}</td>
+                        <td>
+                          {new Date(issue.createdAt).toLocaleDateString()}
+                        </td>
                         <td>
                           <button
                             className="btn btn-sm btn-primary"
@@ -358,241 +523,212 @@ export const OfficerDashboard: React.FC = () => {
             </div>
 
             {/* Issue Details Modal */}
-            {selectedIssue && (
-              <div className="modal-overlay" onClick={() => setSelectedIssue(null)}>
-                <div className="issue-details-modal" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    className="close-btn"
-                    onClick={() => {
-                      setSelectedIssue(null);
-                      setComment('');
-                      setPhotoFiles([]);
-                      setPhotoPreviewUrls([]);
-                    }}
-                  >
-                    ✕
-                  </button>
+          </div>
+        )}
 
-                  <h3>{selectedIssue.title}</h3>
+        {/* Create Announcement Tab (Create form only) */}
+        {activeTab === "create_announcement" && (
+          <div className="announcements-section">
+            <h2> Create Announcement</h2>
 
-                  <div className="detail-row">
-                    <label>Category:</label>
-                    <span>{selectedIssue.category.toUpperCase()}</span>
-                  </div>
+            <div className="announcement-form">
+              <h3>Create Announcement</h3>
+              <div className="form-group">
+                <label>Title</label>
+                <input
+                  name="title"
+                  value={announcementForm.title}
+                  onChange={handleAnnouncementChange}
+                  placeholder="Short announcement title"
+                />
+              </div>
 
-                  <div className="detail-row">
-                    <label>Priority:</label>
-                    <span className={`badge badge-${selectedIssue.priority}`}>
-                      {selectedIssue.priority.toUpperCase()}
-                    </span>
-                  </div>
+              <div className="form-group">
+                <label>Description</label>
+                <textarea
+                  name="description"
+                  value={announcementForm.description}
+                  onChange={handleAnnouncementChange}
+                  rows={2}
+                />
+              </div>
 
-                  <div className="detail-row">
-                    <label>Description:</label>
-                    <p>{selectedIssue.description}</p>
-                  </div>
+              <div className="form-group">
+                <label>Content</label>
+                <textarea
+                  name="content"
+                  value={announcementForm.content}
+                  onChange={handleAnnouncementChange}
+                  rows={4}
+                />
+              </div>
 
-                  <div className="detail-row">
-                    <label>Location:</label>
-                    <p>
-                      <strong>Address:</strong> {selectedIssue.location?.address}
-                      <br />
-                      <strong>Coordinates:</strong> ({selectedIssue.location?.coordinates[0]?.toFixed(6)},
-                      {selectedIssue.location?.coordinates[1]?.toFixed(6)})
-                    </p>
-                  </div>
+              <div className="form-group">
+                <label>Visible To</label>
+                <select
+                  name="visibleTo"
+                  value={announcementForm.visibleTo}
+                  onChange={handleAnnouncementChange}
+                >
+                  <option value="all">All</option>
+                  <option value="officers">Officers</option>
+                  <option value="citizens">Citizens</option>
+                </select>
+              </div>
 
-                  <div className="detail-row">
-                    <label>Reported By:</label>
-                    <p>
-                      {selectedIssue.reportedBy?.firstName} {selectedIssue.reportedBy?.lastName}
-                      <br />
-                      📧 {selectedIssue.reportedBy?.email}
-                      <br />
-                      📱 {selectedIssue.reportedBy?.phone}
-                    </p>
-                  </div>
-
-                  <div className="detail-row">
-                    <label>Current Status:</label>
-                    <span className={`badge ${getStatusBadgeClass(selectedIssue.status)}`}>
-                      {selectedIssue.status.replace('_', ' ').toUpperCase()}
-                    </span>
-                  </div>
-
-                  {/* Previous Updates */}
-                  {selectedIssue.updates && selectedIssue.updates.length > 0 && (
-                    <div className="detail-row">
-                      <label>Update History:</label>
-                      <div className="updates-list">
-                        {selectedIssue.updates.map((update: any, idx: number) => (
-                          <div key={idx} className="update-item">
-                            {update.status && (
-                              <p>
-                                <strong>Status:</strong> {update.status}
-                              </p>
-                            )}
-                            {update.comment && (
-                              <p>
-                                <strong>Comment:</strong> {update.comment}
-                              </p>
-                            )}
-                            {update.photos && update.photos.length > 0 && (
-                              <p>
-                                <strong>Photos:</strong> {update.photos.length} attached
-                              </p>
-                            )}
-                            <small>{new Date(update.timestamp).toLocaleString()}</small>
-                          </div>
-                        ))}
-                      </div>
+              <div className="form-group">
+                <label>Image (optional)</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAnnouncementImageChange}
+                />
+                {announcementImagePreview && (
+                  <div className="photo-preview">
+                    <div className="photo-item">
+                      <img src={announcementImagePreview} alt="Announcement" />
                     </div>
-                  )}
+                  </div>
+                )}
+              </div>
 
-                  {/* Status Update Form */}
-                  <div className="status-update-form">
-                    <h4>Update Issue Status</h4>
+              <div className="form-actions">
+                <button
+                  className="btn btn-primary"
+                  onClick={submitAnnouncement}
+                >
+                  Publish Announcement
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
-                    <div className="form-group">
-                      <label>New Status:</label>
-                      <select value={newStatus} onChange={(e) => setNewStatus(e.target.value)}>
-                        <option value="assigned">Assigned</option>
-                        <option value="en_route">En Route</option>
-                        <option value="in_progress">In Progress</option>
-                        <option value="resolved">Resolved</option>
-                      </select>
-                    </div>
-
-                    <div className="form-group">
-                      <label>Comment or Resolution Note:</label>
-                      <textarea
-                        value={comment}
-                        onChange={(e) => setComment(e.target.value)}
-                        placeholder="Add a comment, resolution details, or update..."
-                        rows={3}
-                      />
-                    </div>
-
-                    <div className="form-group">
-                      <label>Upload Photos:</label>
-                      <input
-                        type="file"
-                        multiple
-                        accept="image/*"
-                        onChange={handlePhotoSelect}
-                        className="file-input"
-                      />
-                      {photoPreviewUrls.length > 0 && (
-                        <div className="photo-preview">
-                          {photoPreviewUrls.map((url, idx) => (
-                            <div key={idx} className="photo-item">
-                              <img src={url} alt={`Preview ${idx}`} />
-                              <button
-                                type="button"
-                                className="remove-photo"
-                                onClick={() => removePhoto(idx)}
-                              >
-                                ✕
-                              </button>
-                            </div>
-                          ))}
+        {/* My Announcements Tab (separate section) */}
+        {activeTab === "my_announcements" && (
+          <div className="my-announcements-section">
+            <h2> Your Announcements</h2>
+            {myAnnouncements.length === 0 ? (
+              <div className="no-data">No announcements yet.</div>
+            ) : (
+              <div className="announcements-list">
+                {myAnnouncements.map((a) => (
+                  <div key={a._id} className="announcement-item">
+                    {editingAnnouncementId === a._id ? (
+                      <div className="announcement-edit-form">
+                        <div className="form-group">
+                          <label>Title</label>
+                          <input
+                            name="title"
+                            value={editingForm.title}
+                            onChange={handleEditChange}
+                          />
                         </div>
-                      )}
-                    </div>
-
-                    <button
-                      className="btn btn-primary btn-lg"
-                      onClick={handleStatusUpdate}
-                      disabled={submittingStatus || !newStatus}
-                    >
-                      {submittingStatus ? '⏳ Updating...' : '✓ Update Status'}
-                    </button>
-
-                    <button
-                      className="btn btn-secondary"
-                      onClick={() => {
-                        if (comment || photoFiles.length > 0) {
-                          handleAddComment();
-                        }
-                      }}
-                      disabled={submittingStatus || (!comment && photoFiles.length === 0)}
-                    >
-                      {submittingStatus ? '⏳ Adding...' : '💬 Add Comment Only'}
-                    </button>
+                        <div className="form-group">
+                          <label>Description</label>
+                          <textarea
+                            name="description"
+                            value={editingForm.description}
+                            onChange={handleEditChange}
+                            rows={2}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label>Content</label>
+                          <textarea
+                            name="content"
+                            value={editingForm.content}
+                            onChange={handleEditChange}
+                            rows={4}
+                          />
+                        </div>
+                        <div className="form-group">
+                          <label>Visible To</label>
+                          <select
+                            name="visibleTo"
+                            value={editingForm.visibleTo}
+                            onChange={handleEditChange}
+                          >
+                            <option value="all">All</option>
+                            <option value="officers">Officers</option>
+                            <option value="citizens">Citizens</option>
+                          </select>
+                        </div>
+                        <div className="form-group">
+                          <label>Image (optional)</label>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleEditImageChange}
+                          />
+                          {editingImagePreview && (
+                            <div className="photo-preview">
+                              <div className="photo-item">
+                                <img
+                                  src={editingImagePreview}
+                                  alt="Edit preview"
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                        <div className="form-actions">
+                          <button
+                            className="btn btn-primary"
+                            onClick={submitEditAnnouncement}
+                          >
+                            Save
+                          </button>
+                          <button
+                            className="btn btn-secondary"
+                            onClick={cancelEdit}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <h4>{a.title}</h4>
+                        <small>{new Date(a.createdAt).toLocaleString()}</small>
+                        <p>{a.description}</p>
+                        <div className="announcement-actions">
+                          {(user?.role === "admin" ||
+                            user?.id === a.author?._id) && (
+                            <>
+                              <button
+                                className="btn btn-sm"
+                                onClick={() => startEditAnnouncement(a)}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                className="btn btn-sm btn-danger"
+                                onClick={() => handleDeleteAnnouncement(a._id)}
+                              >
+                                Delete
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </>
+                    )}
                   </div>
-                </div>
+                ))}
               </div>
             )}
           </div>
         )}
 
-        {/* Workload Tab */}
-        {activeTab === 'workload' && (
-          <div className="workload-section">
-            <h2>📊 Your Workload Summary</h2>
-            <div className="workload-grid">
-              <div className="workload-card">
-                <h3>Pending Tasks</h3>
-                <div className="workload-number">{stats.pending}</div>
-                <p>Assigned but not yet started</p>
-              </div>
-              <div className="workload-card">
-                <h3>Currently Working</h3>
-                <div className="workload-number">{stats.enRoute + stats.inProgress}</div>
-                <p>En Route or In Progress</p>
-              </div>
-              <div className="workload-card success">
-                <h3>Completed</h3>
-                <div className="workload-number">{stats.resolved}</div>
-                <p>✓ Resolved issues</p>
-              </div>
-              <div className="workload-card">
-                <h3>Completion Rate</h3>
-                <div className="workload-number">
-                  {stats.total > 0 ? Math.round((stats.resolved / stats.total) * 100) : 0}%
-                </div>
-                <p>Of assigned issues</p>
-              </div>
-            </div>
-
-            <div className="workload-details">
-              <h3>Recent Activity</h3>
-              {assignedIssues.slice(0, 5).map((issue) => (
-                <div key={issue._id} className="activity-item">
-                  <span className={`badge ${getStatusBadgeClass(issue.status)}`}>
-                    {issue.status.replace('_', ' ')}
-                  </span>
-                  <span className="activity-title">{issue.title}</span>
-                  <span className="activity-date">{new Date(issue.createdAt).toLocaleDateString()}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Announcements Tab */}
-        {activeTab === 'announcements' && (
-          <div className="announcements-section">
-            <h2>📢 Manage Your Announcements</h2>
-            <button
-              className="btn btn-primary btn-lg"
-              onClick={() => navigate('/officer/announcements/create')}
-            >
-              ➕ Create New Announcement
-            </button>
-            <button
-              className="btn btn-secondary btn-lg"
-              onClick={() => navigate('/officer/announcements')}
-            >
-              📋 View All My Announcements
-            </button>
-          </div>
-        )}
-
         {/* Notifications Tab */}
-        {activeTab === 'notifications' && (
+        {activeTab === "notifications" && (
           <div className="notifications-section">
-            <h2>🔔 Your Notifications</h2>
+            <h2>Your Notifications</h2>
+            <div className="notifications-actions">
+              <button className="btn btn-secondary" onClick={markAllAsRead}>
+                Mark all as read
+              </button>
+            </div>
             {notifications.length === 0 ? (
               <div className="no-data">
                 <p>No notifications yet. You're all caught up!</p>
@@ -602,7 +738,7 @@ export const OfficerDashboard: React.FC = () => {
                 {notifications.map((notif) => (
                   <div
                     key={notif._id}
-                    className={`notification-item ${notif.isRead ? 'read' : 'unread'}`}
+                    className={`notification-item ${notif.isRead ? "read" : "unread"}`}
                   >
                     <div className="notification-header">
                       <h4>{notif.title}</h4>

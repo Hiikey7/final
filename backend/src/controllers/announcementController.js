@@ -1,5 +1,5 @@
-const Announcement = require('../models/Announcement');
-const User = require('../models/User');
+const Announcement = require("../models/Announcement");
+const User = require("../models/User");
 
 // @desc Create announcement
 // @route POST /api/announcements
@@ -11,7 +11,7 @@ exports.createAnnouncement = async (req, res, next) => {
     if (!title || !description || !content) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide title, description, and content',
+        message: "Please provide title, description, and content",
       });
     }
 
@@ -20,20 +20,15 @@ exports.createAnnouncement = async (req, res, next) => {
     if (!user) {
       return res.status(404).json({
         success: false,
-        message: 'User not found',
+        message: "User not found",
       });
     }
 
-    // Check if officer has permission to create announcements
-    if (user.role === 'officer' && !user.canCreateAnnouncement) {
-      return res.status(403).json({
-        success: false,
-        message: 'You do not have permission to create announcements. Please contact the administration.',
-      });
-    }
+    // Officers and admins may create announcements (no extra flag required)
 
     // Officers can publish directly to all visitors, admins can also publish
-    const statusForRole = (user.role === 'officer' || user.role === 'admin') ? 'published' : 'draft';
+    const statusForRole =
+      user.role === "officer" || user.role === "admin" ? "published" : "draft";
 
     const announcement = await Announcement.create({
       title,
@@ -44,18 +39,17 @@ exports.createAnnouncement = async (req, res, next) => {
       authorRole: user.role,
       department: user.department,
       status: statusForRole,
-      visibleTo: visibleTo || 'all',
-      publishedAt: statusForRole === 'published' ? new Date() : null,
+      visibleTo: visibleTo || "all",
+      publishedAt: statusForRole === "published" ? new Date() : null,
     });
 
-    const populatedAnnouncement = await Announcement.findById(announcement._id).populate(
-      'author',
-      'firstName lastName'
-    );
+    const populatedAnnouncement = await Announcement.findById(
+      announcement._id,
+    ).populate("author", "firstName lastName");
 
     res.status(201).json({
       success: true,
-      message: 'Announcement created successfully',
+      message: "Announcement created successfully",
       announcement: populatedAnnouncement,
     });
   } catch (error) {
@@ -73,26 +67,20 @@ exports.getAnnouncements = async (req, res, next) => {
     const skip = (page - 1) * limit;
 
     // Build filter based on user role
-    let filter = { status: 'published' };
-    
-    if (userRole === 'citizen') {
+    let filter = { status: "published" };
+
+    if (userRole === "citizen") {
       // Citizens can see announcements visible to all or citizens
-      filter.$or = [
-        { visibleTo: 'all' },
-        { visibleTo: 'citizens' }
-      ];
-    } else if (userRole === 'officer') {
+      filter.$or = [{ visibleTo: "all" }, { visibleTo: "citizens" }];
+    } else if (userRole === "officer") {
       // Officers can see announcements visible to all or officers
-      filter.$or = [
-        { visibleTo: 'all' },
-        { visibleTo: 'officers' }
-      ];
+      filter.$or = [{ visibleTo: "all" }, { visibleTo: "officers" }];
     }
     // Admins see all
 
     const announcements = await Announcement.find(filter)
-      .populate('author', 'firstName lastName')
-      .populate('department', 'name')
+      .populate("author", "firstName lastName")
+      .populate("department", "name")
       .skip(skip)
       .limit(parseInt(limit))
       .sort({ publishedAt: -1 });
@@ -118,15 +106,15 @@ exports.getAnnouncementById = async (req, res, next) => {
     const announcement = await Announcement.findByIdAndUpdate(
       req.params.id,
       { $inc: { viewCount: 1 } },
-      { new: true }
+      { new: true },
     )
-      .populate('author', 'firstName lastName')
-      .populate('department', 'name');
+      .populate("author", "firstName lastName")
+      .populate("department", "name");
 
     if (!announcement) {
       return res.status(404).json({
         success: false,
-        message: 'Announcement not found',
+        message: "Announcement not found",
       });
     }
 
@@ -148,7 +136,7 @@ exports.getMyAnnouncements = async (req, res, next) => {
     const skip = (page - 1) * limit;
 
     const announcements = await Announcement.find({ author: req.user.id })
-      .populate('author', 'firstName lastName')
+      .populate("author", "firstName lastName")
       .skip(skip)
       .limit(parseInt(limit))
       .sort({ createdAt: -1 });
@@ -176,15 +164,18 @@ exports.updateAnnouncement = async (req, res, next) => {
     if (!announcement) {
       return res.status(404).json({
         success: false,
-        message: 'Announcement not found',
+        message: "Announcement not found",
       });
     }
 
     // Check if user is author or admin
-    if (announcement.author.toString() !== req.user.id && req.user.role !== 'admin') {
+    if (
+      announcement.author.toString() !== req.user.id &&
+      req.user.role !== "admin"
+    ) {
       return res.status(403).json({
         success: false,
-        message: 'Not authorized to update this announcement',
+        message: "Not authorized to update this announcement",
       });
     }
 
@@ -197,7 +188,7 @@ exports.updateAnnouncement = async (req, res, next) => {
     if (status) announcement.status = status;
     if (visibleTo) announcement.visibleTo = visibleTo;
 
-    if (status === 'published' && !announcement.publishedAt) {
+    if (status === "published" && !announcement.publishedAt) {
       announcement.publishedAt = new Date();
     }
 
@@ -205,7 +196,7 @@ exports.updateAnnouncement = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      message: 'Announcement updated successfully',
+      message: "Announcement updated successfully",
       announcement,
     });
   } catch (error) {
@@ -222,24 +213,27 @@ exports.archiveAnnouncement = async (req, res, next) => {
     if (!announcement) {
       return res.status(404).json({
         success: false,
-        message: 'Announcement not found',
+        message: "Announcement not found",
       });
     }
 
     // Check if user is author or admin
-    if (announcement.author.toString() !== req.user.id && req.user.role !== 'admin') {
+    if (
+      announcement.author.toString() !== req.user.id &&
+      req.user.role !== "admin"
+    ) {
       return res.status(403).json({
         success: false,
-        message: 'Not authorized to archive this announcement',
+        message: "Not authorized to archive this announcement",
       });
     }
 
-    announcement.status = 'archived';
+    announcement.status = "archived";
     await announcement.save();
 
     res.status(200).json({
       success: true,
-      message: 'Announcement archived successfully',
+      message: "Announcement archived successfully",
       announcement,
     });
   } catch (error) {
@@ -256,15 +250,18 @@ exports.deleteAnnouncement = async (req, res, next) => {
     if (!announcement) {
       return res.status(404).json({
         success: false,
-        message: 'Announcement not found',
+        message: "Announcement not found",
       });
     }
 
     // Check if user is author or admin
-    if (announcement.author.toString() !== req.user.id && req.user.role !== 'admin') {
+    if (
+      announcement.author.toString() !== req.user.id &&
+      req.user.role !== "admin"
+    ) {
       return res.status(403).json({
         success: false,
-        message: 'Not authorized to delete this announcement',
+        message: "Not authorized to delete this announcement",
       });
     }
 
@@ -272,7 +269,7 @@ exports.deleteAnnouncement = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      message: 'Announcement deleted successfully',
+      message: "Announcement deleted successfully",
     });
   } catch (error) {
     next(error);

@@ -4,7 +4,7 @@ export interface User {
   lastName: string;
   email: string;
   phone: string;
-  role: 'citizen' | 'officer' | 'admin';
+  role: "citizen" | "officer" | "admin";
   department?: {
     _id: string;
     name: string;
@@ -30,7 +30,7 @@ export interface Issue {
   _id: string;
   title: string;
   description: string;
-  category: IssueCategory;
+  department?: { _id: string; name: string };
   status: IssueStatus;
   priority: IssuePriority;
   reportedBy: User;
@@ -60,19 +60,16 @@ export interface Issue {
   resolvedAt?: string;
 }
 
-export type IssueCategory =
-  | 'roads'
-  | 'water'
-  | 'waste'
-  | 'drainage'
-  | 'lighting'
-  | 'health'
-  | 'education'
-  | 'other';
+// Issue categories now map to `Department` entities; use `department` field instead.
 
-export type IssueStatus = 'pending' | 'verified' | 'assigned' | 'in_progress' | 'resolved';
+export type IssueStatus =
+  | "pending"
+  | "verified"
+  | "assigned"
+  | "in_progress"
+  | "resolved";
 
-export type IssuePriority = 'low' | 'medium' | 'high' | 'critical';
+export type IssuePriority = "low" | "medium" | "high" | "critical";
 
 export interface Announcement {
   _id: string;
@@ -83,7 +80,7 @@ export interface Announcement {
   department?: {
     name: string;
   };
-  status: 'draft' | 'published' | 'archived';
+  status: "draft" | "published" | "archived";
   image?: string;
   isApproved: boolean;
   viewCount: number;
@@ -105,8 +102,8 @@ export interface Notification {
 }
 
 export type NotificationType =
-  | 'issue_submitted'
-  | 'issue_assigned'
-  | 'status_updated'
-  | 'resolved'
-  | 'feedback_requested';
+  | "issue_submitted"
+  | "issue_assigned"
+  | "status_updated"
+  | "resolved"
+  | "feedback_requested";

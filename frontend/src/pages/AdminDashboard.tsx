@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import api from '../services/api';
-import '../styles/admin-dashboard.css';
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import api from "../services/api";
+import "../styles/admin-dashboard.css";
 
 interface User {
   _id: string;
@@ -10,7 +10,7 @@ interface User {
   lastName: string;
   email: string;
   phone: string;
-  role: 'citizen' | 'officer' | 'admin';
+  role: "citizen" | "officer" | "admin";
   department?: any;
   isActive: boolean;
   canCreateAnnouncement?: boolean;
@@ -46,11 +46,11 @@ interface Stats {
 export const AdminDashboard: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState("dashboard");
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
-  
+  const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+
   // Dashboard data
   const [stats, setStats] = useState<Stats>({
     totalUsers: 0,
@@ -68,12 +68,12 @@ export const AdminDashboard: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
   const [showUserModal, setShowUserModal] = useState(false);
   const [newUser, setNewUser] = useState({
-    firstName: '',
-    lastName: '',
-    email: '',
-    phone: '',
-    role: 'citizen',
-    department: '',
+    firstName: "",
+    lastName: "",
+    email: "",
+    phone: "",
+    role: "citizen",
+    department: "",
   });
   const [departments, setDepartments] = useState<any[]>([]);
 
@@ -82,13 +82,13 @@ export const AdminDashboard: React.FC = () => {
   const [selectedIssue, setSelectedIssue] = useState<Issue | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [issuePage, setIssuePage] = useState(1);
-  const [issueStatus, setIssueStatus] = useState('');
-  const [assignmentOfficer, setAssignmentOfficer] = useState('');
+  const [issueStatus, setIssueStatus] = useState("");
+  const [assignmentOfficer, setAssignmentOfficer] = useState("");
   const [officers, setOfficers] = useState<User[]>([]);
 
   useEffect(() => {
-    if (user?.role !== 'admin') {
-      navigate('/login');
+    if (user?.role !== "admin") {
+      navigate("/login");
     } else {
       fetchDashboardData();
     }
@@ -97,13 +97,14 @@ export const AdminDashboard: React.FC = () => {
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
-      const [statsRes, usersRes, issuesRes, deptRes, officersRes] = await Promise.all([
-        api.get('/admin/stats'),
-        api.get('/admin/users'),
-        api.get('/admin/issues'),
-        api.get('/departments'),
-        api.get('/admin/officers'),
-      ]);
+      const [statsRes, usersRes, issuesRes, deptRes, officersRes] =
+        await Promise.all([
+          api.get("/admin/stats"),
+          api.get("/admin/users"),
+          api.get("/admin/issues"),
+          api.get("/departments"),
+          api.get("/admin/officers"),
+        ]);
 
       setStats(statsRes.data.stats || {});
       setUsers(usersRes.data.users || []);
@@ -111,7 +112,7 @@ export const AdminDashboard: React.FC = () => {
       setDepartments(deptRes.data.data || []);
       setOfficers(officersRes.data.users || []);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to load data');
+      setError(err.response?.data?.message || "Failed to load data");
     } finally {
       setLoading(false);
     }
@@ -120,21 +121,21 @@ export const AdminDashboard: React.FC = () => {
   const handleCreateUser = async () => {
     try {
       setLoading(true);
-      await api.post('/admin/users/create', newUser);
-      setSuccessMessage('User created successfully!');
+      await api.post("/admin/users/create", newUser);
+      setSuccessMessage("User created successfully!");
       setNewUser({
-        firstName: '',
-        lastName: '',
-        email: '',
-        phone: '',
-        role: 'citizen',
-        department: '',
+        firstName: "",
+        lastName: "",
+        email: "",
+        phone: "",
+        role: "citizen",
+        department: "",
       });
       setShowUserModal(false);
       fetchDashboardData();
-      setTimeout(() => setSuccessMessage(''), 3000);
+      setTimeout(() => setSuccessMessage(""), 3000);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to create user');
+      setError(err.response?.data?.message || "Failed to create user");
     } finally {
       setLoading(false);
     }
@@ -143,64 +144,71 @@ export const AdminDashboard: React.FC = () => {
   const handleVerifyIssue = async (issueId: string, status: string) => {
     try {
       await api.put(`/admin/issues/${issueId}/verify`, { status });
-      setSuccessMessage('Issue verified successfully!');
+      setSuccessMessage("Issue verified successfully!");
       fetchDashboardData();
       setSelectedIssue(null);
-      setTimeout(() => setSuccessMessage(''), 3000);
+      setTimeout(() => setSuccessMessage(""), 3000);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to verify issue');
+      setError(err.response?.data?.message || "Failed to verify issue");
     }
   };
 
   const handleAssignIssue = async (issueId: string) => {
     if (!assignmentOfficer) {
-      setError('Please select an officer');
+      setError("Please select an officer");
       return;
     }
     try {
       await api.put(`/admin/issues/${issueId}/assign`, {
         assignedTo: assignmentOfficer,
       });
-      setSuccessMessage('Issue assigned successfully!');
+      setSuccessMessage("Issue assigned successfully!");
       fetchDashboardData();
       setSelectedIssue(null);
-      setAssignmentOfficer('');
-      setTimeout(() => setSuccessMessage(''), 3000);
+      setAssignmentOfficer("");
+      setTimeout(() => setSuccessMessage(""), 3000);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to assign issue');
+      setError(err.response?.data?.message || "Failed to assign issue");
     }
   };
 
-  const handleExportReport = async (format: 'pdf' | 'csv') => {
+  const openIssueDetails = (issue: Issue) => {
+    setSelectedIssue(issue);
+    setIssueStatus(issue.status || "");
+    setAssignmentOfficer(issue.assignedTo?._id || "");
+  };
+
+  const handleExportReport = async (format: "pdf" | "csv") => {
     try {
       const response = await api.get(`/admin/reports/export?format=${format}`, {
-        responseType: format === 'pdf' ? 'blob' : 'blob',
+        responseType: format === "pdf" ? "blob" : "blob",
       });
       const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
-      link.setAttribute('download', `county-report.${format}`);
+      link.setAttribute("download", `county-report.${format}`);
       document.body.appendChild(link);
       link.click();
       link.parentElement?.removeChild(link);
     } catch (err) {
-      setError('Failed to export report');
+      setError("Failed to export report");
     }
   };
 
   const handleDeactivateUser = async (userId: string) => {
-    if (!window.confirm('Are you sure you want to deactivate this user?')) return;
+    if (!window.confirm("Are you sure you want to deactivate this user?"))
+      return;
     try {
       await api.put(`/admin/users/${userId}/deactivate`);
-      setSuccessMessage('User deactivated successfully!');
+      setSuccessMessage("User deactivated successfully!");
       fetchDashboardData();
-      setTimeout(() => setSuccessMessage(''), 3000);
+      setTimeout(() => setSuccessMessage(""), 3000);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to deactivate user');
+      setError(err.response?.data?.message || "Failed to deactivate user");
     }
   };
 
-  if (loading && activeTab === 'dashboard') {
+  if (loading && activeTab === "dashboard") {
     return (
       <div className="admin-dashboard">
         <div className="loading">Loading admin dashboard...</div>
@@ -218,52 +226,52 @@ export const AdminDashboard: React.FC = () => {
       {error && (
         <div className="alert alert-error">
           ✕ {error}
-          <button onClick={() => setError('')}>Close</button>
+          <button onClick={() => setError("")}>Close</button>
         </div>
       )}
 
       {successMessage && (
         <div className="alert alert-success">
           ✓ {successMessage}
-          <button onClick={() => setSuccessMessage('')}>Close</button>
+          <button onClick={() => setSuccessMessage("")}>Close</button>
         </div>
       )}
 
       {/* Navigation Tabs */}
       <div className="admin-tabs">
         <button
-          className={`tab-btn ${activeTab === 'dashboard' ? 'active' : ''}`}
-          onClick={() => setActiveTab('dashboard')}
+          className={`tab-btn ${activeTab === "dashboard" ? "active" : ""}`}
+          onClick={() => setActiveTab("dashboard")}
         >
           📊 Dashboard
         </button>
         <button
-          className={`tab-btn ${activeTab === 'issues' ? 'active' : ''}`}
-          onClick={() => setActiveTab('issues')}
+          className={`tab-btn ${activeTab === "issues" ? "active" : ""}`}
+          onClick={() => setActiveTab("issues")}
         >
           📋 All Issues
         </button>
         <button
-          className={`tab-btn ${activeTab === 'users' ? 'active' : ''}`}
-          onClick={() => setActiveTab('users')}
+          className={`tab-btn ${activeTab === "users" ? "active" : ""}`}
+          onClick={() => setActiveTab("users")}
         >
           👥 User Management
         </button>
         <button
-          className={`tab-btn ${activeTab === 'officers' ? 'active' : ''}`}
-          onClick={() => setActiveTab('officers')}
+          className={`tab-btn ${activeTab === "officers" ? "active" : ""}`}
+          onClick={() => setActiveTab("officers")}
         >
           👮 Field Officers
         </button>
         <button
-          className={`tab-btn ${activeTab === 'analytics' ? 'active' : ''}`}
-          onClick={() => setActiveTab('analytics')}
+          className={`tab-btn ${activeTab === "analytics" ? "active" : ""}`}
+          onClick={() => setActiveTab("analytics")}
         >
           📈 Analytics
         </button>
         <button
-          className={`tab-btn ${activeTab === 'settings' ? 'active' : ''}`}
-          onClick={() => setActiveTab('settings')}
+          className={`tab-btn ${activeTab === "settings" ? "active" : ""}`}
+          onClick={() => setActiveTab("settings")}
         >
           ⚙️ Settings
         </button>
@@ -271,7 +279,7 @@ export const AdminDashboard: React.FC = () => {
 
       <div className="admin-content">
         {/* Dashboard Tab */}
-        {activeTab === 'dashboard' && (
+        {activeTab === "dashboard" && (
           <div className="dashboard-section">
             {/* Statistics Cards */}
             <div className="stats-grid">
@@ -308,25 +316,25 @@ export const AdminDashboard: React.FC = () => {
             {/* User Breakdown */}
             <div className="stats-grid">
               <div className="stat-card">
-                <div className="stat-number" style={{ color: '#4CAF50' }}>
+                <div className="stat-number" style={{ color: "#4CAF50" }}>
                   {stats.totalCitizens}
                 </div>
                 <div className="stat-label">👤 Citizens</div>
               </div>
               <div className="stat-card">
-                <div className="stat-number" style={{ color: '#2196F3' }}>
+                <div className="stat-number" style={{ color: "#2196F3" }}>
                   {stats.totalOfficers}
                 </div>
                 <div className="stat-label">🛠️ Field Officers</div>
               </div>
               <div className="stat-card">
-                <div className="stat-number" style={{ color: '#FF9800' }}>
+                <div className="stat-number" style={{ color: "#FF9800" }}>
                   {stats.totalAdmins}
                 </div>
                 <div className="stat-label">👨‍💼 Admins</div>
               </div>
               <div className="stat-card">
-                <div className="stat-number" style={{ color: '#9C27B0' }}>
+                <div className="stat-number" style={{ color: "#9C27B0" }}>
                   {stats.completionRate}%
                 </div>
                 <div className="stat-label">✅ Completion Rate</div>
@@ -345,19 +353,19 @@ export const AdminDashboard: React.FC = () => {
                 </button>
                 <button
                   className="btn btn-secondary"
-                  onClick={() => handleExportReport('csv')}
+                  onClick={() => handleExportReport("csv")}
                 >
                   📥 Export CSV Report
                 </button>
                 <button
                   className="btn btn-secondary"
-                  onClick={() => handleExportReport('pdf')}
+                  onClick={() => handleExportReport("pdf")}
                 >
                   📄 Export PDF Report
                 </button>
                 <button
                   className="btn btn-info"
-                  onClick={() => setActiveTab('issues')}
+                  onClick={() => setActiveTab("issues")}
                 >
                   📋 Manage Issues
                 </button>
@@ -367,7 +375,7 @@ export const AdminDashboard: React.FC = () => {
         )}
 
         {/* Issues Tab */}
-        {activeTab === 'issues' && (
+        {activeTab === "issues" && (
           <div className="issues-section">
             <h2>County-Wide Issues Management</h2>
             {issues.length === 0 ? (
@@ -395,7 +403,7 @@ export const AdminDashboard: React.FC = () => {
                         <td>{issue.category}</td>
                         <td>
                           <span className={`badge badge-${issue.status}`}>
-                            {issue.status.replace('_', ' ')}
+                            {issue.status.replace("_", " ")}
                           </span>
                         </td>
                         <td>
@@ -404,25 +412,27 @@ export const AdminDashboard: React.FC = () => {
                           </span>
                         </td>
                         <td>
-                          {issue.reportedBy?.firstName} {issue.reportedBy?.lastName}
+                          {issue.reportedBy?.firstName}{" "}
+                          {issue.reportedBy?.lastName}
                         </td>
                         <td>
                           {issue.assignedTo ? (
                             `${issue.assignedTo.firstName} ${issue.assignedTo.lastName}`
                           ) : (
-                            <span style={{ color: '#f44336' }}>Unassigned</span>
+                            <span style={{ color: "#f44336" }}>Unassigned</span>
                           )}
                         </td>
                         <td>
                           <button
+                            type="button"
+                            aria-label={`View details for ${issue.title}`}
                             className="btn btn-sm btn-primary"
-                            onClick={() => {
-                              setSelectedIssue(issue);
-                              setIssueStatus(issue.status);
-                              setAssignmentOfficer(issue.assignedTo?._id || '');
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openIssueDetails(issue);
                             }}
                           >
-                            View
+                            View Details
                           </button>
                         </td>
                       </tr>
@@ -434,8 +444,14 @@ export const AdminDashboard: React.FC = () => {
 
             {/* Issue Details Modal */}
             {selectedIssue && (
-              <div className="modal-overlay" onClick={() => setSelectedIssue(null)}>
-                <div className="issue-modal" onClick={(e) => e.stopPropagation()}>
+              <div
+                className="modal-overlay"
+                onClick={() => setSelectedIssue(null)}
+              >
+                <div
+                  className="issue-modal"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <button
                     className="close-btn"
                     onClick={() => setSelectedIssue(null)}
@@ -470,7 +486,7 @@ export const AdminDashboard: React.FC = () => {
                     <div className="detail-row">
                       <label>Reported By:</label>
                       <p>
-                        {selectedIssue.reportedBy?.firstName}{' '}
+                        {selectedIssue.reportedBy?.firstName}{" "}
                         {selectedIssue.reportedBy?.lastName}
                         <br />
                         📧 {selectedIssue.reportedBy?.email}
@@ -513,7 +529,9 @@ export const AdminDashboard: React.FC = () => {
                     <div className="modal-buttons">
                       <button
                         className="btn btn-primary"
-                        onClick={() => handleVerifyIssue(selectedIssue._id, issueStatus)}
+                        onClick={() =>
+                          handleVerifyIssue(selectedIssue._id, issueStatus)
+                        }
                       >
                         ✓ Verify Issue
                       </button>
@@ -521,7 +539,7 @@ export const AdminDashboard: React.FC = () => {
                         className="btn btn-success"
                         onClick={() => handleAssignIssue(selectedIssue._id)}
                       >
-                        📌 Assign Issue
+                        Assign Issue
                       </button>
                     </div>
                   </div>
@@ -532,7 +550,7 @@ export const AdminDashboard: React.FC = () => {
         )}
 
         {/* Users Tab */}
-        {activeTab === 'users' && (
+        {activeTab === "users" && (
           <div className="users-section">
             <div className="section-header">
               <h2>User Management</h2>
@@ -572,14 +590,16 @@ export const AdminDashboard: React.FC = () => {
                         <td>{u.email}</td>
                         <td>{u.phone}</td>
                         <td>
-                          <span className={`badge badge-${u.role}`}>{u.role}</span>
+                          <span className={`badge badge-${u.role}`}>
+                            {u.role}
+                          </span>
                         </td>
-                        <td>{u.department?.name || '-'}</td>
+                        <td>{u.department?.name || "-"}</td>
                         <td>
                           <span
-                            className={`status ${u.isActive ? 'active' : 'inactive'}`}
+                            className={`status ${u.isActive ? "active" : "inactive"}`}
                           >
-                            {u.isActive ? '🟢 Active' : '🔴 Inactive'}
+                            {u.isActive ? "🟢 Active" : "🔴 Inactive"}
                           </span>
                         </td>
                         <td>{new Date(u.createdAt).toLocaleDateString()}</td>
@@ -589,7 +609,7 @@ export const AdminDashboard: React.FC = () => {
                             onClick={() => handleDeactivateUser(u._id)}
                             disabled={!u.isActive}
                           >
-                            {u.isActive ? 'Deactivate' : 'Inactive'}
+                            {u.isActive ? "Deactivate" : "Inactive"}
                           </button>
                         </td>
                       </tr>
@@ -601,8 +621,14 @@ export const AdminDashboard: React.FC = () => {
 
             {/* Create User Modal */}
             {showUserModal && (
-              <div className="modal-overlay" onClick={() => setShowUserModal(false)}>
-                <div className="form-modal" onClick={(e) => e.stopPropagation()}>
+              <div
+                className="modal-overlay"
+                onClick={() => setShowUserModal(false)}
+              >
+                <div
+                  className="form-modal"
+                  onClick={(e) => e.stopPropagation()}
+                >
                   <button
                     className="close-btn"
                     onClick={() => setShowUserModal(false)}
@@ -674,7 +700,7 @@ export const AdminDashboard: React.FC = () => {
                     </select>
                   </div>
 
-                  {newUser.role === 'officer' && (
+                  {newUser.role === "officer" && (
                     <div className="form-group">
                       <label>Department:</label>
                       <select
@@ -698,7 +724,7 @@ export const AdminDashboard: React.FC = () => {
                     onClick={handleCreateUser}
                     disabled={loading}
                   >
-                    {loading ? '⏳ Creating...' : '✓ Create User'}
+                    {loading ? "⏳ Creating..." : "✓ Create User"}
                   </button>
                 </div>
               </div>
@@ -707,7 +733,7 @@ export const AdminDashboard: React.FC = () => {
         )}
 
         {/* Analytics Tab */}
-        {activeTab === 'analytics' && (
+        {activeTab === "analytics" && (
           <div className="analytics-section">
             <h2>System Analytics & Performance</h2>
 
@@ -767,27 +793,41 @@ export const AdminDashboard: React.FC = () => {
                     <td>Pending</td>
                     <td>{stats.pendingIssues}</td>
                     <td>
-                      {Math.round((stats.pendingIssues / Math.max(stats.totalIssues, 1)) * 100)}%
+                      {Math.round(
+                        (stats.pendingIssues / Math.max(stats.totalIssues, 1)) *
+                          100,
+                      )}
+                      %
                     </td>
                   </tr>
                   <tr>
                     <td>Resolved</td>
                     <td>{stats.resolvedIssues}</td>
                     <td>
-                      {Math.round((stats.resolvedIssues / Math.max(stats.totalIssues, 1)) * 100)}%
+                      {Math.round(
+                        (stats.resolvedIssues /
+                          Math.max(stats.totalIssues, 1)) *
+                          100,
+                      )}
+                      %
                     </td>
                   </tr>
                   <tr>
                     <td>In Progress</td>
                     <td>
-                      {stats.totalIssues - stats.pendingIssues - stats.resolvedIssues}
+                      {stats.totalIssues -
+                        stats.pendingIssues -
+                        stats.resolvedIssues}
                     </td>
                     <td>
                       {Math.round(
-                        ((stats.totalIssues - stats.pendingIssues - stats.resolvedIssues) /
+                        ((stats.totalIssues -
+                          stats.pendingIssues -
+                          stats.resolvedIssues) /
                           Math.max(stats.totalIssues, 1)) *
-                          100
-                      )}%
+                          100,
+                      )}
+                      %
                     </td>
                   </tr>
                 </tbody>
@@ -797,7 +837,7 @@ export const AdminDashboard: React.FC = () => {
         )}
 
         {/* Settings Tab */}
-        {activeTab === 'settings' && (
+        {activeTab === "settings" && (
           <div className="settings-section">
             <h2>System Settings & Configuration</h2>
 
@@ -825,13 +865,13 @@ export const AdminDashboard: React.FC = () => {
               <div className="button-group">
                 <button
                   className="btn btn-info"
-                  onClick={() => handleExportReport('csv')}
+                  onClick={() => handleExportReport("csv")}
                 >
                   📥 Export CSV
                 </button>
                 <button
                   className="btn btn-info"
-                  onClick={() => handleExportReport('pdf')}
+                  onClick={() => handleExportReport("pdf")}
                 >
                   📄 Export PDF
                 </button>
@@ -841,11 +881,13 @@ export const AdminDashboard: React.FC = () => {
         )}
 
         {/* Field Officers Management Tab */}
-        {activeTab === 'officers' && (
+        {activeTab === "officers" && (
           <div className="officers-management-section">
             <div className="section-header">
               <h2>👮 Field Officer Management</h2>
-              <p>Create field officers and manage their announcement permissions</p>
+              <p>
+                Create field officers and manage their announcement permissions
+              </p>
             </div>
 
             <div className="officers-header">
@@ -854,10 +896,18 @@ export const AdminDashboard: React.FC = () => {
                 <span className="stat-label">Total Officers</span>
               </div>
               <div className="officer-stat">
-                <span className="stat-number">{officers.filter(o => o.canCreateAnnouncement === true).length}</span>
+                <span className="stat-number">
+                  {
+                    officers.filter((o) => o.canCreateAnnouncement === true)
+                      .length
+                  }
+                </span>
                 <span className="stat-label">Announcement Enabled</span>
               </div>
-              <button className="btn btn-primary" onClick={() => setShowUserModal(true)}>
+              <button
+                className="btn btn-primary"
+                onClick={() => setShowUserModal(true)}
+              >
                 ➕ Create New Officer
               </button>
             </div>
@@ -874,25 +924,37 @@ export const AdminDashboard: React.FC = () => {
               {officers.length === 0 ? (
                 <div className="empty-state">
                   <p>No field officers created yet</p>
-                  <button className="btn btn-primary" onClick={() => setShowUserModal(true)}>
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => setShowUserModal(true)}
+                  >
                     Create First Officer
                   </button>
                 </div>
               ) : (
                 <div className="officers-grid">
-                  {officers.map(officer => (
+                  {officers.map((officer) => (
                     <div key={officer._id} className="officer-card">
                       <div className="officer-avatar">
-                        {officer.firstName.charAt(0)}{officer.lastName.charAt(0)}
+                        {officer.firstName.charAt(0)}
+                        {officer.lastName.charAt(0)}
                       </div>
                       <div className="officer-info">
-                        <h3>{officer.firstName} {officer.lastName}</h3>
-                        <p className="department">{officer.department?.name || 'No Department'}</p>
+                        <h3>
+                          {officer.firstName} {officer.lastName}
+                        </h3>
+                        <p className="department">
+                          {officer.department?.name || "No Department"}
+                        </p>
                         <p className="email">{officer.email}</p>
                       </div>
                       <div className="officer-permission">
-                        <span className={`permission-badge ${(officer as any).canCreateAnnouncement ? 'enabled' : 'disabled'}`}>
-                          {(officer as any).canCreateAnnouncement ? '✓ Announcement' : '✕ No Announcement'}
+                        <span
+                          className={`permission-badge ${(officer as any).canCreateAnnouncement ? "enabled" : "disabled"}`}
+                        >
+                          {(officer as any).canCreateAnnouncement
+                            ? "✓ Announcement"
+                            : "✕ No Announcement"}
                         </span>
                       </div>
                       <button

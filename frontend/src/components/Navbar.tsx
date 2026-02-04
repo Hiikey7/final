@@ -1,7 +1,8 @@
-import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import '../styles/navbar.css';
+import React from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import "../styles/navbar.css";
+import { Home } from "lucide-react";
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
@@ -10,14 +11,16 @@ export const Navbar: React.FC = () => {
 
   const handleLogout = () => {
     logout();
-    navigate('/');
+    navigate("/");
   };
 
   return (
     <nav className="navbar">
       <div className="container navbar-container">
         <Link to="/" className="navbar-brand">
-          <span className="brand-icon">🏛️</span>
+          <span className="brand-icon">
+            <Home size={20} />
+          </span>
           <span>E-County Kisii</span>
         </Link>
 
@@ -30,14 +33,14 @@ export const Navbar: React.FC = () => {
           <span></span>
         </button>
 
-        <div className={`navbar-menu ${mobileMenuOpen ? 'active' : ''}`}>
+        <div className={`navbar-menu ${mobileMenuOpen ? "active" : ""}`}>
           {isAuthenticated ? (
             <>
               <Link to="/" className="navbar-link">
                 Home
               </Link>
 
-              {user?.role === 'citizen' && (
+              {user?.role === "citizen" && (
                 <>
                   <Link to="/report-issue" className="navbar-link">
                     Report Issue
@@ -48,28 +51,21 @@ export const Navbar: React.FC = () => {
                 </>
               )}
 
-              {user?.role === 'officer' && (
+              {user?.role === "officer" && (
                 <>
                   <Link to="/dashboard/officer" className="navbar-link">
                     Officer Dashboard
                   </Link>
-                  <Link to="/announcements/create" className="navbar-link">
-                    Create Announcement
-                  </Link>
                 </>
               )}
 
-              {user?.role === 'admin' && (
+              {user?.role === "admin" && (
                 <>
                   <Link to="/dashboard/admin" className="navbar-link">
                     Admin Dashboard
                   </Link>
                 </>
               )}
-
-              <Link to="/announcements" className="navbar-link">
-                Announcements
-              </Link>
 
               <div className="navbar-user">
                 <span className="user-name">
