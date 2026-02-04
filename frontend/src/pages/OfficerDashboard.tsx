@@ -432,8 +432,7 @@ export const OfficerDashboard: React.FC = () => {
           className={`tab-btn ${activeTab === "issues" ? "active" : ""}`}
           onClick={() => setActiveTab("issues")}
         >
-          <Clipboard size={14} style={{ marginRight: 8 }} /> Issues (
-          {stats.total})
+          <Clipboard size={14} style={{ marginRight: 8 }} /> Issues ({stats.total})
         </button>
 
         <button
@@ -442,6 +441,7 @@ export const OfficerDashboard: React.FC = () => {
         >
           <Megaphone size={14} style={{ marginRight: 8 }} /> Create Announcement
         </button>
+
         <button
           className={`tab-btn ${activeTab === "my_announcements" ? "active" : ""}`}
           onClick={() => {
@@ -453,11 +453,24 @@ export const OfficerDashboard: React.FC = () => {
         </button>
 
         <button
+          className={`tab-btn ${activeTab === 'workload' ? 'active' : ''}`}
+          onClick={() => setActiveTab('workload')}
+        >
+          Workload
+        </button>
+
+        <button
+          className={`tab-btn ${activeTab === 'announcements' ? 'active' : ''}`}
+          onClick={() => setActiveTab('announcements')}
+        >
+          Announcements
+        </button>
+
+        <button
           className={`tab-btn ${activeTab === "notifications" ? "active" : ""}`}
           onClick={() => setActiveTab("notifications")}
         >
-          <Bell size={14} style={{ marginRight: 8 }} /> Notifications{" "}
-          {notificationCount > 0 && `(${notificationCount})`}
+          <Bell size={14} style={{ marginRight: 8 }} /> Notifications {notificationCount > 0 && `(${notificationCount})`}
         </button>
       </div>
 
@@ -720,15 +733,85 @@ export const OfficerDashboard: React.FC = () => {
           </div>
         )}
 
+<<<<<<< HEAD
+=======
+        {/* Workload Tab */}
+        {activeTab === 'workload' && (
+          <div className="workload-section">
+            <h2> Your Workload Summary</h2>
+            <div className="workload-grid">
+              <div className="workload-card">
+                <h3>Pending Tasks</h3>
+                <div className="workload-number">{stats.pending}</div>
+                <p>Assigned but not yet started</p>
+              </div>
+              <div className="workload-card">
+                <h3>Currently Working</h3>
+                <div className="workload-number">{stats.enRoute + stats.inProgress}</div>
+                <p>En Route or In Progress</p>
+              </div>
+              <div className="workload-card success">
+                <h3>Completed</h3>
+                <div className="workload-number">{stats.resolved}</div>
+                <p>✓ Resolved issues</p>
+              </div>
+              <div className="workload-card">
+                <h3>Completion Rate</h3>
+                <div className="workload-number">
+                  {stats.total > 0 ? Math.round((stats.resolved / stats.total) * 100) : 0}%
+                </div>
+                <p>Of assigned issues</p>
+              </div>
+            </div>
+
+            <div className="workload-details">
+              <h3>Recent Activity</h3>
+              {assignedIssues.slice(0, 5).map((issue) => (
+                <div key={issue._id} className="activity-item">
+                  <span className={`badge ${getStatusBadgeClass(issue.status)}`}>
+                    {issue.status.replace('_', ' ')}
+                  </span>
+                  <span className="activity-title">{issue.title}</span>
+                  <span className="activity-date">{new Date(issue.createdAt).toLocaleDateString()}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Announcements Tab */}
+        {activeTab === 'announcements' && (
+          <div className="announcements-section">
+            <h2> Manage Your Announcements</h2>
+            <button
+              className="btn btn-primary btn-lg"
+              onClick={() => navigate('/officer/announcements/create')}
+            >
+              ➕ Create New Announcement
+            </button>
+            <button
+              className="btn btn-secondary btn-lg"
+              onClick={() => navigate('/officer/announcements')}
+            >
+              📋 View All My Announcements
+            </button>
+          </div>
+        )}
+
+>>>>>>> origin/main
         {/* Notifications Tab */}
         {activeTab === "notifications" && (
           <div className="notifications-section">
+<<<<<<< HEAD
             <h2>Your Notifications</h2>
             <div className="notifications-actions">
               <button className="btn btn-secondary" onClick={markAllAsRead}>
                 Mark all as read
               </button>
             </div>
+=======
+            <h2> Your Notifications</h2>
+>>>>>>> origin/main
             {notifications.length === 0 ? (
               <div className="no-data">
                 <p>No notifications yet. You're all caught up!</p>
